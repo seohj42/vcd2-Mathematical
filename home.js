@@ -13,7 +13,8 @@
   const OUTLINE_WIDTH = 14; // 한 겹 두께 (CSS px)
   const FILL_COLOR = "#FFFFFF"; // 큐브 안쪽
   // 외곽선 바깥 하프톤 점
-  const HALFTONE_COLOR = OUTLINE_COLORS[2]; // 파란 외곽선과 같은 색
+  const HALFTONE_COLOR = "#1B3FB8"; // 파란 외곽선보다 살짝 어두운 파랑 → 그림자처럼
+  const HALFTONE_OFFSET = [7, 7]; // 그림자 방향 (오른쪽, 아래) CSS px
   const HALFTONE_CELL = 16; // 점 간격 (CSS px)
   const HALFTONE_REACH = 120; // 외곽선에서 점이 사라지기까지 거리 (CSS px)
   // 배경색 · + 격자 · 배경 타이틀은 style.css의 #home / .home-title 에서 조절
@@ -164,6 +165,7 @@
       htCol: { value: toVec3(HALFTONE_COLOR) },
       htCell: { value: 16 },
       htReach: { value: 120 },
+      htOffset: { value: new THREE.Vector2() },
     },
     vertexShader: vert,
     fragmentShader: `
@@ -172,6 +174,7 @@
       uniform vec3 c1; uniform vec3 c2; uniform vec3 c3;
       uniform vec3 fill;
       uniform vec3 htCol; uniform float htCell; uniform float htReach;
+      uniform vec2 htOffset;
 
       float distAt(vec2 q){
         vec4 s = texture2D(tSeed, q / res);
@@ -199,7 +202,7 @@
         vec2 rel = p - res * 0.5;
         vec2 cellId = floor(rel / htCell);
         vec2 center = (cellId + 0.5) * htCell + res * 0.5;
-        float dc = distAt(center);
+        float dc = distAt(center - htOffset); // 그림자처럼 살짝 비껴서 따라감
         float t = clamp((dc - edges.z) / htReach, 0.0, 1.0);
         // 외곽선 바로 옆은 원이 서로 겹쳐(반지름 > 칸의 0.71배) 꽉 찬 면 → 파란 외곽선과 이어짐
         float radius = htCell * 0.78 * pow(1.0 - t, 1.25);
@@ -262,6 +265,11 @@
     compositeMat.uniforms.edges.value.set(px, px * 2, px * 3);
     compositeMat.uniforms.htCell.value = htCell;
     compositeMat.uniforms.htReach.value = htReach;
+    // gl 좌표는 y가 위로 증가 → 아래쪽 그림자는 y를 음수로
+    compositeMat.uniforms.htOffset.value.set(
+      HALFTONE_OFFSET[0] * dpr,
+      -HALFTONE_OFFSET[1] * dpr,
+    );
     runPass(compositeMat, null);
   }
 
@@ -448,6 +456,7 @@
     rebuild();
   });
   if (btnHome) btnHome.addEventListener("click", showHome);
+  window.addEventListener("go-home", showHome); // picker의 BACK 버튼
 
   window.addEventListener("resize", layout);
 

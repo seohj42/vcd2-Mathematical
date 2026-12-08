@@ -343,6 +343,9 @@ canvas2d.addEventListener("mouseleave", () => {
 let scene, camera, renderer, controls, barGroup, ghostCubeGroup;
 let barMeshes = [];
 let animProgress = 0;
+let anchorHull = null; // 선택한 칸(앵커) 막대를 감싸는 빨간 테두리
+const ANCHOR_OUTLINE_COLOR = 0xff2d55;
+const ANCHOR_OUTLINE_WIDTH = 0.1; // 테두리 두께 (3D 단위)
 
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
@@ -350,11 +353,11 @@ let pointerDownPos = { x: 0, y: 0 };
 
 function init3D() {
   scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xffffff);
+  scene.background = null; // 배경은 CSS의 호리존 그라데이션 (#stage3d)
 
   camera = new THREE.PerspectiveCamera(
     42,
-    window.innerWidth / window.innerHeight,
+    stage3d.clientWidth / Math.max(1, stage3d.clientHeight),
     0.1,
     1000,
   );
@@ -362,9 +365,10 @@ function init3D() {
 
   renderer = new THREE.WebGLRenderer({
     antialias: true,
+    alpha: true,
     powerPreference: "high-performance",
   });
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setSize(stage3d.clientWidth, stage3d.clientHeight);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   stage3d.appendChild(renderer.domElement);
 
@@ -403,8 +407,9 @@ function init3D() {
     );
     if (moveDist > 5 || !is3DMode) return; // Ignore orbit drags
 
-    pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
-    pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
 
     const hits = raycaster.intersectObjects(barMeshes, false);
@@ -454,6 +459,7 @@ function select3DBar(mesh) {
     selected3DMesh.material.emissive.setHex(0x333333);
   }
   updateInspectorUI(mesh.userData.tile);
+  window.dispatchEvent(new CustomEvent("bar-select", { detail: mesh }));
 }
 
 /**
@@ -540,6 +546,10 @@ function build3DBars() {
   }
   barMeshes = [];
   selected3DMesh = null;
+  if (anchorHull) {
+    anchorHull.material.dispose();
+    anchorHull = null;
+  }
 
   const baseGeo = new THREE.BoxGeometry(1, 1, 1);
 
@@ -570,11 +580,30 @@ function build3DBars() {
     mesh.rotation.copy(mesh.userData.scatterRot);
     barGroup.add(mesh);
     barMeshes.push(mesh);
+
+    // 선택한 칸: 뒷면만 그리는 살짝 큰 빨간 상자로 바깥 테두리 강조
+    // 다른 막대에 묻혀도 보이도록 앵커와 테두리는 항상 맨 위에 그림
+    if (tile === anchorTile) {
+      anchorHull = new THREE.Mesh(
+        baseGeo,
+        new THREE.MeshBasicMaterial({
+          color: ANCHOR_OUTLINE_COLOR,
+          side: THREE.BackSide,
+          depthTest: false,
+          depthWrite: false,
+        }),
+      );
+      anchorHull.renderOrder = 998;
+      mat.depthTest = false;
+      mesh.renderOrder = 999;
+      mesh.add(anchorHull);
+    }
   });
 
   updateInspectorUI(null);
   animProgress = 0;
   computeTargetTransforms();
+  window.dispatchEvent(new Event("bars-built"));
 }
 
 function computeTargetTransforms() {
@@ -684,14 +713,29 @@ function computeTargetTransforms() {
         .lerp(radialDir, radialAngle)
         .normalize();
 
+      // 규칙 1) 이미지 안에서의 위치 거리 → 막대 길이
       const barLen = barWidth + Math.pow(normDist, 0.75) * 11.5 * kExtrude;
+      // 참고값) 선택한 칸과의 RGB 차이 (패널 표시용)
+      const colorDist = Math.hypot(
+        t.r - anchorTile.r,
+        t.g - anchorTile.g,
+        t.b - anchorTile.b,
+      );
+      const barHeight = barWidth; // 정사각형 단면
+      // 규칙 3) 각 칸의 평균색 → 막대 색 (build3DBars에서 지정)
       const centerPos = basePos
         .clone()
         .addScaledVector(extrudeDir, (barLen - barWidth) * 0.5);
 
       mesh.userData.targetPos.copy(centerPos);
       mesh.userData.targetQuat.setFromUnitVectors(upVec, extrudeDir);
-      mesh.userData.targetScale.set(barWidth, barLen, barWidth);
+      mesh.userData.targetScale.set(barWidth, barLen, barHeight);
+      mesh.userData.metrics = {
+        gridDist,
+        colorDist,
+        length: barLen,
+        height: barHeight,
+      };
     });
   } else {
     // RGB SPACE: 앵커 색상(R0, G0, B0)이 정육면체 중심(0,0,0)이 되도록 모듈로 순환 정렬
@@ -758,12 +802,19 @@ function computeTargetTransforms() {
       mesh.userData.targetPos.copy(centerPos);
       mesh.userData.targetQuat.setFromUnitVectors(upVec, extrudeDir);
       mesh.userData.targetScale.set(voxelSize, barLen, voxelSize);
+      mesh.userData.metrics = {
+        gridDist: Math.hypot(t.col - anchorTile.col, t.row - anchorTile.row),
+        colorDist,
+        length: barLen,
+        height: voxelSize,
+      };
     });
   }
 }
 
 function enter3DStage() {
   is3DMode = true;
+  document.body.classList.add("in-3d");
   updateStageLabel();
   stage2d.classList.add("fade-out");
   stage3d.classList.add("active");
@@ -778,6 +829,7 @@ function enter3DStage() {
 
 function resetAll() {
   is3DMode = false;
+  document.body.classList.remove("in-3d");
   isMosaicMode = false;
   gridStepIndex = 0;
   hoveredTile = null;
@@ -792,6 +844,8 @@ function resetAll() {
 
   updateStageLabel();
   fit2DCanvas();
+  // picker.js가 처음 화면(사진 + 5*5)으로 돌아가도록 알림
+  window.dispatchEvent(new Event("stage-reset"));
 }
 
 function animate3D() {
@@ -821,6 +875,17 @@ function animate3D() {
       m.quaternion.slerp(u.targetQuat, 0.16);
       m.scale.lerp(u.targetScale, 0.16);
     }
+  }
+
+  // 부모 막대가 늘어나도 테두리 두께는 일정하게
+  if (anchorHull && anchorHull.parent) {
+    const ps = anchorHull.parent.scale;
+    const w = ANCHOR_OUTLINE_WIDTH * 2;
+    anchorHull.scale.set(
+      1 + w / Math.max(ps.x, 0.001),
+      1 + w / Math.max(ps.y, 0.001),
+      1 + w / Math.max(ps.z, 0.001),
+    );
   }
 
   controls.update();
@@ -888,9 +953,9 @@ window.addEventListener("resize", () => {
     fit2DCanvas();
   }
   if (renderer && camera) {
-    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.aspect = stage3d.clientWidth / Math.max(1, stage3d.clientHeight);
     camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setSize(stage3d.clientWidth, stage3d.clientHeight);
   }
 });
 

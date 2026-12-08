@@ -69,13 +69,24 @@
         </filter>
       </svg>
       <div class="home-title" aria-hidden="true">
-        <span class="ca-text" data-text="M@TH3MAT1CAL">M@TH3MAT1CAL</span>
+        <span class="ca-text">MATHEMATICAL</span>
       </div>
       <div id="homeCanvas"></div>
       <div class="home-ui">
         <footer class="home-bottom">
           <button id="btnEnter" class="btn-enter" type="button">ENTER</button>
         </footer>
+      </div>
+    </section>
+
+    <!-- Picker: ENTER 후 화면 — 왼쪽 사진 정사각형 / 오른쪽 N×N 숫자 영역 -->
+    <section id="picker">
+      <div id="pickerSquare" class="picker-square">
+        <canvas id="pickerCanvas"></canvas>
+      </div>
+      <div id="pickerSide" class="picker-side">
+        <div id="pickerLabels" class="picker-labels"></div>
+        <button id="btnBack" class="btn-back" type="button">← BACK</button>
       </div>
     </section>
 
@@ -88,7 +99,7 @@
         </button>
         <button id="btnHome" class="btn-minimal" type="button">HOME</button>
         <button id="btnUpload" class="btn-minimal" type="button">UPLOAD</button>
-        <button id="btnReset" class="btn-minimal" type="button">RESET</button>
+        <button id="btnReset" class="btn-minimal" type="button">← BACK</button>
         <input id="fileInput" type="file" accept="image/*" />
       </div>
     </div>
@@ -104,8 +115,46 @@
       <span id="eyedropper-text">P(0, 0) = (0, 0, 0)</span>
     </div>
 
-    <!-- Stage 4: 3D Container -->
+    <!-- Stage 4: 3D Container (가운데) -->
     <div id="stage3d"></div>
+
+    <!-- Stage 4: 왼쪽 — 원본 이미지(클릭 = 이전 화면) + 격자 크기별 비교 -->
+    <aside id="s4Left" class="s4-panel s4-left">
+      <canvas id="s4Source" class="s4-source" title="Back"></canvas>
+      <div id="s4Strip" class="s4-thumbs">
+        <button type="button" class="s4-thumb" data-n="5"><canvas></canvas><span>5×5</span></button>
+        <button type="button" class="s4-thumb" data-n="10"><canvas></canvas><span>10×10</span></button>
+        <button type="button" class="s4-thumb" data-n="25"><canvas></canvas><span>25×25</span></button>
+        <button type="button" class="s4-thumb" data-n="40"><canvas></canvas><span>40×40</span></button>
+      </div>
+    </aside>
+
+    <!-- Stage 4: 오른쪽 — 선택한 칸 · 규칙 수식 · 시점 · 슬라이더 -->
+    <aside id="s4Right" class="s4-panel s4-right">
+      <section class="s4-block">
+        <div id="s4Coord" class="s4-big">P(0, 0)</div>
+        <div class="s4-row s4-row-left">
+          <span id="s4Swatch" class="s4-swatch"></span>
+          <span id="s4Rgb">RGB(0, 0, 0)</span>
+          <span id="s4Hex" class="s4-mute">#000000</span>
+        </div>
+      </section>
+
+      <section class="s4-block">
+        <div id="s4RuleLen" class="s4-rule">d = √(Δx² + Δy²) → L</div>
+        <div id="s4RuleHeight" class="s4-rule">ΔRGB = √(ΔR² + ΔG² + ΔB²)</div>
+        <div id="s4RuleColor" class="s4-rule">c̄ = mean(cell) → color</div>
+        <div id="s4Compare" class="s4-rule s4-mute"></div>
+      </section>
+
+      <section class="s4-block s4-view">
+        <span id="s4Theta">θ 0°</span>
+        <span id="s4Phi">φ 0°</span>
+        <span id="s4Zoom">×1.00</span>
+      </section>
+
+      <div id="s4Sliders" class="s4-block"></div>
+    </aside>
 
     <!-- Stage 4: Side Inspector Panel (Clicked Voxel Info) -->
     <div id="inspectorPanel" class="inspector-panel">
@@ -137,18 +186,14 @@
     <!-- Stage 4: Bottom Minimal Controls (4 Sliders) -->
     <div id="controls3d">
       <div class="mode-switch">
-        <button id="btnModeGrid" class="btn-minimal active" type="button">
-          GRID DISTANCE
-        </button>
-        <button id="btnModeRgb" class="btn-minimal" type="button">
-          RGB SPACE
-        </button>
+        <button id="btnModeGrid" class="btn-minimal active" type="button">Grid</button>
+        <button id="btnModeRgb" class="btn-minimal" type="button">RGB Space</button>
       </div>
 
       <div class="sliders-group">
         <div class="slider-item">
           <div class="slider-header">
-            <span>EXTRUSION k</span>
+            <span>Extrusion</span>
             <span id="valExtrusion">1.00</span>
           </div>
           <input
@@ -163,7 +208,7 @@
 
         <div class="slider-item">
           <div class="slider-header">
-            <span>CORE SPREAD</span>
+            <span>Core</span>
             <span id="valCoreSpread">1.00</span>
           </div>
           <input
@@ -178,7 +223,7 @@
 
         <div class="slider-item">
           <div class="slider-header">
-            <span>RADIAL ANGLE</span>
+            <span>Angle</span>
             <span id="valRadial">0.25</span>
           </div>
           <input
@@ -193,7 +238,7 @@
 
         <div class="slider-item">
           <div class="slider-header">
-            <span>BAR THICKNESS</span>
+            <span>Bar</span>
             <span id="valThickness">0.90</span>
           </div>
           <input
@@ -213,5 +258,7 @@
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
     <script src="sketch.js"></script>
     <script src="home.js"></script>
+    <script src="picker.js"></script>
+    <script src="stage4.js"></script>
   </body>
 </html>
