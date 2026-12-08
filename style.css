@@ -1,0 +1,422 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  background: #ffffff;
+  color: #000000;
+  font-family:
+    "SF Mono", "JetBrains Mono", "Roboto Mono", Menlo, Monaco, Consolas,
+    monospace;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* 2D Canvas Stage */
+#stage2d {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  z-index: 10;
+  transition: opacity 0.4s ease;
+  cursor: pointer;
+}
+
+#stage2d.fade-out {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#canvas2d {
+  display: block;
+  box-shadow: 0 0 0 1px #000000;
+  background: #ffffff;
+}
+
+/* 3D Canvas Stage */
+#stage3d {
+  position: fixed;
+  inset: 0;
+  background: #ffffff;
+  z-index: 5;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s ease;
+}
+
+#stage3d.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Minimal Top Header */
+.top-bar {
+  position: fixed;
+  top: 26px;
+  left: 30px;
+  right: 30px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.stage-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #000000;
+}
+
+.top-actions {
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.btn-minimal {
+  appearance: none;
+  background: #ffffff;
+  color: #000000;
+  border: 1px solid #000000;
+  padding: 6px 11px;
+  font-family: inherit;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.btn-minimal:hover,
+.btn-minimal.active {
+  background: #000000;
+  color: #ffffff;
+}
+
+/* Eyedropper Tooltip (Stage 3) */
+#eyedropper {
+  position: fixed;
+  z-index: 40;
+  pointer-events: none;
+  background: #ffffff;
+  border: 1px solid #000000;
+  padding: 6px 9px;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: #000000;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+#eyedropper-swatch {
+  width: 11px;
+  height: 11px;
+  border: 1px solid #000000;
+  flex-shrink: 0;
+}
+
+/* Side Inspector Panel (Stage 4) */
+.inspector-panel {
+  position: fixed;
+  top: 72px;
+  right: 30px;
+  z-index: 30;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid #000000;
+  padding: 12px 14px;
+  min-width: 245px;
+  font-size: 10px;
+  letter-spacing: 0.07em;
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.inspector-panel.visible {
+  display: flex;
+}
+
+.inspector-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+}
+
+.inspector-label {
+  color: #666666;
+}
+
+.inspector-val {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #000000;
+  font-weight: 600;
+}
+
+.inspector-divider {
+  height: 1px;
+  background: #000000;
+  opacity: 0.2;
+}
+
+.mini-swatch {
+  width: 10px;
+  height: 10px;
+  border: 1px solid #000000;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+/* Minimal Bottom Controls (Stage 4) */
+#controls3d {
+  position: fixed;
+  bottom: 26px;
+  left: 30px;
+  right: 30px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+  z-index: 30;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+#controls3d.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.mode-switch {
+  display: flex;
+  gap: 0;
+  flex-shrink: 0;
+}
+
+.mode-switch .btn-minimal + .btn-minimal {
+  border-left: none;
+}
+
+.sliders-group {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  background: rgba(255, 255, 255, 0.94);
+  padding: 4px 0;
+  flex-wrap: wrap;
+}
+
+.slider-item {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 130px;
+}
+
+.slider-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #000000;
+}
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 1px;
+  background: #000000;
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 9px;
+  height: 9px;
+  background: #000000;
+  border-radius: 0;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+input[type="range"]::-webkit-slider-thumb:hover {
+  transform: scale(1.3);
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 9px;
+  height: 9px;
+  background: #000000;
+  border: none;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+#fileInput {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  #controls3d {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+}
+
+/* =========================================================
+   HOME — 회전하는 외곽선 큐브
+   ========================================================= */
+#home {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  cursor: pointer;
+  transition: opacity 0.6s ease;
+  /* 배경: #EAEAEA 위에 서로 떨어진 연두색 + 표시 격자 (150px 간격) */
+  background-color: #eaeaea;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cpath d='M75 68v14M68 75h14' stroke='%23DFFFA5' stroke-width='3.5'/%3E%3C/svg%3E");
+  background-size: 150px 150px;
+  background-position: center center;
+  overflow: hidden;
+}
+
+#home.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 배경 타이틀 (큐브 뒤) — 화면 위쪽 1/3 영역 안에 배치 */
+.home-title {
+  position: absolute;
+  top: -4vw; /* 세로로 늘린 만큼 생기는 위 여백을 당겨 올림 */
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  font-family: "Pretendard Variable", Pretendard, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  font-size: 15.5vw;
+  line-height: 1;
+  color: #000000;
+  white-space: nowrap;
+  transform: scaleY(2.8); /* 세로 비율 280% */
+  transform-origin: center top;
+  pointer-events: none;
+}
+
+/* 색수차: index.html의 SVG 필터(#rgbSplit)로 R·G·B 채널을 좌우로만 좁게 분리
+   왼쪽 가장자리 하늘색 → 파랑 → 검정 → 빨강 → 노랑 (오른쪽),
+   하늘색과 노랑이 만나는 틈은 밝은 초록. 어긋나는 폭은 home.js의 CA_SHIFT */
+.ca-text {
+  color: #000000;
+  filter: url(#rgbSplit);
+}
+
+.ca-text::before {
+  color: #00ffff; /* R 채널 → 왼쪽 */
+  transform: translateX(calc(var(--ca-shift) * -1));
+}
+
+.ca-text::after {
+  color: #ffff00; /* B 채널 → 오른쪽 */
+  transform: translateX(var(--ca-shift));
+}
+
+#homeCanvas,
+#homeCanvas canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.home-ui {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 26px 30px;
+  pointer-events: none;
+}
+
+.home-bottom {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  padding-bottom: 34px;
+}
+
+/* 입장 버튼: 어두운 알약 모양 + Futura */
+.btn-enter {
+  pointer-events: auto;
+  appearance: none;
+  border: none;
+  border-radius: 999px;
+  background: #222222;
+  color: #ffffff;
+  font-family: Futura, "Futura PT", "Century Gothic", "Avenir Next", sans-serif;
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  min-width: 190px;
+  padding: 7px 36px 6px;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+
+.btn-enter:hover {
+  background: #000000;
+  transform: translateY(-2px);
+}
+
+.btn-enter:active {
+  transform: translateY(0);
+}
+
+/* 홈이 떠 있을 때는 스테이지 UI 숨김 */
+body.on-home .top-bar,
+body.on-home #controls3d,
+body.on-home #inspectorPanel {
+  visibility: hidden;
+}
+
+@media (max-width: 640px) {
+  .home-ui {
+    padding: 20px 16px;
+  }
+}

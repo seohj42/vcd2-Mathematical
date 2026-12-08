@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MATHEMATICAL — P(x, y) = (R, G, B)</title>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <!-- Home: 외곽선만 보이는 회전 바 큐브 -->
+    <section id="home">
+      <!-- 색수차 필터: 글자 모양을 R·G·B 채널별로 좌우로만 어긋나게 분리 -->
+      <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+        <filter
+          id="rgbSplit"
+          x="-5%"
+          y="-5%"
+          width="110%"
+          height="110%"
+          color-interpolation-filters="sRGB"
+        >
+          <!-- 왼쪽(R) · 가운데(G) · 오른쪽(B) 글자 모양 -->
+          <feOffset id="caLeft" in="SourceAlpha" dx="-4" dy="0" result="aL" />
+          <feOffset id="caRight" in="SourceAlpha" dx="4" dy="0" result="aR" />
+          <feColorMatrix
+            in="aL"
+            type="matrix"
+            result="cL"
+            values="0 0 0 1 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0 1"
+          />
+          <feColorMatrix
+            in="SourceAlpha"
+            type="matrix"
+            result="cC"
+            values="0 0 0 0 0  0 0 0 1 0  0 0 0 0 0  0 0 0 0 1"
+          />
+          <feColorMatrix
+            in="aR"
+            type="matrix"
+            result="cR"
+            values="0 0 0 0 0  0 0 0 0 0  0 0 0 1 0  0 0 0 0 1"
+          />
+          <feComposite
+            in="cL"
+            in2="cC"
+            operator="arithmetic"
+            k2="1"
+            k3="1"
+            result="cLC"
+          />
+          <feComposite
+            in="cLC"
+            in2="cR"
+            operator="arithmetic"
+            k2="1"
+            k3="1"
+            result="all"
+          />
+          <!-- 글자가 있는 채널은 빛이 빠짐(0) → 겹치면 검정, 틈은 하늘색·파랑·빨강·노랑·초록 -->
+          <feColorMatrix
+            in="all"
+            type="matrix"
+            values="-1 0 0 0 1  0 -1 0 0 1  0 0 -1 0 1  1 1 1 0 0"
+          />
+        </filter>
+      </svg>
+      <div class="home-title" aria-hidden="true">
+        <span class="ca-text" data-text="M@TH3MAT1CAL">M@TH3MAT1CAL</span>
+      </div>
+      <div id="homeCanvas"></div>
+      <div class="home-ui">
+        <footer class="home-bottom">
+          <button id="btnEnter" class="btn-enter" type="button">ENTER</button>
+        </footer>
+      </div>
+    </section>
+
+    <!-- Top Minimal Bar -->
+    <div class="top-bar">
+      <div id="stageLabel" class="stage-title">STAGE 01 · ORIGINAL (1:1)</div>
+      <div class="top-actions">
+        <button id="btnToggleEmpty" class="btn-minimal hidden" type="button">
+          EMPTY RGB: ON
+        </button>
+        <button id="btnHome" class="btn-minimal" type="button">HOME</button>
+        <button id="btnUpload" class="btn-minimal" type="button">UPLOAD</button>
+        <button id="btnReset" class="btn-minimal" type="button">RESET</button>
+        <input id="fileInput" type="file" accept="image/*" />
+      </div>
+    </div>
+
+    <!-- Stage 1~3: 2D Canvas -->
+    <div id="stage2d">
+      <canvas id="canvas2d"></canvas>
+    </div>
+
+    <!-- Stage 3: Eyedropper Tooltip -->
+    <div id="eyedropper">
+      <span id="eyedropper-swatch"></span>
+      <span id="eyedropper-text">P(0, 0) = (0, 0, 0)</span>
+    </div>
+
+    <!-- Stage 4: 3D Container -->
+    <div id="stage3d"></div>
+
+    <!-- Stage 4: Side Inspector Panel (Clicked Voxel Info) -->
+    <div id="inspectorPanel" class="inspector-panel">
+      <div class="inspector-row">
+        <span class="inspector-label">ANCHOR</span>
+        <span class="inspector-val">
+          <span id="inspAnchorSwatch" class="mini-swatch"></span>
+          <span id="inspAnchorText">P(0, 0) · (0, 0, 0)</span>
+        </span>
+      </div>
+      <div class="inspector-divider"></div>
+      <div class="inspector-row">
+        <span class="inspector-label">SELECTED</span>
+        <span class="inspector-val">
+          <span id="inspSelSwatch" class="mini-swatch"></span>
+          <span id="inspSelText">—</span>
+        </span>
+      </div>
+      <div class="inspector-row">
+        <span class="inspector-label">GRID DIST</span>
+        <span id="inspGridDist" class="inspector-val">—</span>
+      </div>
+      <div class="inspector-row">
+        <span class="inspector-label">RGB DIST</span>
+        <span id="inspRgbDist" class="inspector-val">—</span>
+      </div>
+    </div>
+
+    <!-- Stage 4: Bottom Minimal Controls (4 Sliders) -->
+    <div id="controls3d">
+      <div class="mode-switch">
+        <button id="btnModeGrid" class="btn-minimal active" type="button">
+          GRID DISTANCE
+        </button>
+        <button id="btnModeRgb" class="btn-minimal" type="button">
+          RGB SPACE
+        </button>
+      </div>
+
+      <div class="sliders-group">
+        <div class="slider-item">
+          <div class="slider-header">
+            <span>EXTRUSION k</span>
+            <span id="valExtrusion">1.00</span>
+          </div>
+          <input
+            id="sliderExtrusion"
+            type="range"
+            min="0"
+            max="2.5"
+            step="0.01"
+            value="1.0"
+          />
+        </div>
+
+        <div class="slider-item">
+          <div class="slider-header">
+            <span>CORE SPREAD</span>
+            <span id="valCoreSpread">1.00</span>
+          </div>
+          <input
+            id="sliderCoreSpread"
+            type="range"
+            min="0.5"
+            max="2.0"
+            step="0.01"
+            value="1.0"
+          />
+        </div>
+
+        <div class="slider-item">
+          <div class="slider-header">
+            <span>RADIAL ANGLE</span>
+            <span id="valRadial">0.25</span>
+          </div>
+          <input
+            id="sliderRadial"
+            type="range"
+            min="0"
+            max="1"
+            step="0.01"
+            value="0.25"
+          />
+        </div>
+
+        <div class="slider-item">
+          <div class="slider-header">
+            <span>BAR THICKNESS</span>
+            <span id="valThickness">0.90</span>
+          </div>
+          <input
+            id="sliderThickness"
+            type="range"
+            min="0.2"
+            max="1.15"
+            step="0.01"
+            value="0.90"
+          />
+        </div>
+      </div>
+    </div>
+
+    <!-- Three.js & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="sketch.js"></script>
+    <script src="home.js"></script>
+  </body>
+</html>
