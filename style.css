@@ -1097,3 +1097,10 @@ body.in-3d .s4-card.is-on {
 .btn-pill:hover {
   background: #000000;
 }
+
+/* 숨겨진 화면의 버튼·글자가 클릭을 받지 않게 (자식의 pointer-events:auto가 부모의 none을 덮어써서
+   3D 화면에서 보이지 않는 PLAY가 눌리던 문제) */
+#home.is-hidden *,
+#picker.is-hidden * {
+  pointer-events: none !important;
+}
