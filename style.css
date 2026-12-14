@@ -427,7 +427,8 @@ body.on-home #inspectorPanel {
   display: none !important;
 }
 
-#picker {
+#picker,
+.flip-picker {
   /* 정사각형 = 화면 높이 (가로가 좁으면 72vw까지) */
   --sq: min(100vh, 72vw);
   /* 디자인(1117pt 높이 / 611pt 흰 영역)에 대한 축척 */
@@ -454,7 +455,8 @@ body.on-home #inspectorPanel {
   background: #ffffff;
 }
 
-#pickerCanvas {
+#pickerCanvas,
+.flip-picker-photo {
   display: block;
   width: 100%;
   height: 100%;
@@ -861,6 +863,7 @@ body.in-3d .s4-panel .mode-switch {
 }
 .flip-tile {
   position: absolute;
+  overflow: hidden; /* 안의 칸 선택 화면 복사본에서 이 칸만 보이게 */
   backface-visibility: hidden;
   transform: perspective(400px) rotateX(90deg);
 }

@@ -529,72 +529,34 @@
   const FLIP_ROW_DELAY = 70; // 아랫줄로 내려갈 때마다 늦어지는 시간
   let flipping = false;
 
-  // 다음 화면(칸 선택 화면)을 그림 한 장으로 — 타일 뒷면에 쓸 것
-  function snapshotPicker() {
-    const W = window.innerWidth;
-    const H = window.innerHeight;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const c = document.createElement("canvas");
-    c.width = Math.round(W * dpr);
-    c.height = Math.round(H * dpr);
-    const ctx = c.getContext("2d");
-    ctx.scale(dpr, dpr);
+  // 다음 화면(칸 선택 화면)의 복사본 — 타일마다 하나씩 넣고 그 칸만 보이게 함.
+  // 글자를 그림으로 다시 그리지 않고 실제 화면을 그대로 복사하므로
+  // 전환이 끝난 뒤 숫자 크기·'*' 위치가 바뀌어 보이지 않음.
+  function makePickerCopier() {
     const picker = document.getElementById("picker");
-    ctx.fillStyle = getComputedStyle(picker).backgroundColor || "#fff";
-    if (ctx.fillStyle === "rgba(0, 0, 0, 0)") ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, W, H);
-    // 사진 정사각형
     const pc = document.getElementById("pickerCanvas");
-    if (pc && pc.width) {
-      const r = pc.getBoundingClientRect();
-      ctx.drawImage(pc, r.left, r.top, r.width, r.height);
-    }
-    // 글자 (N*N 라벨, BACK)
-    const drawText = (el) => {
-      const st = getComputedStyle(el);
-      if (st.display === "none" || st.visibility === "hidden" || +st.opacity === 0) return;
-      const r = el.getBoundingClientRect();
-      ctx.font = `${st.fontWeight} ${st.fontSize} ${st.fontFamily}`;
-      ctx.fillStyle = st.color;
-      const m = ctx.measureText("Hg");
-      const asc = m.fontBoundingBoxAscent;
-      const desc = m.fontBoundingBoxDescent;
-      const lh = parseFloat(st.lineHeight) || asc + desc;
-      ctx.textBaseline = "alphabetic";
-      const x = r.left + parseFloat(st.paddingLeft || 0);
-      const y = r.top + parseFloat(st.paddingTop || 0) + (lh - (asc + desc)) / 2 + asc;
-      // 자간은 직접 한 글자씩 적용 (브라우저마다 canvas letterSpacing 지원이 달라
-      // 전환 직후 그림과 실제 화면의 글자 폭이 달라 보이던 문제)
-      const ls = parseFloat(st.letterSpacing) || 0;
-      const text = el.textContent.trim();
-      if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
-      let cx = x;
-      for (let i = 0; i < text.length; i++) {
-        ctx.fillText(text[i], cx, y);
-        // 다음 글자 위치 = 앞부분 전체 폭(커닝 포함) + 자간 누적
-        cx = x + ctx.measureText(text.slice(0, i + 1)).width + ls * (i + 1);
+    const photo = pc && pc.width ? pc.toDataURL("image/png") : "";
+    return (x, y, W, H) => {
+      const cl = picker.cloneNode(true);
+      cl.classList.remove("is-hidden");
+      cl.removeAttribute("id"); // 같은 id가 두 개 생기지 않게 (스타일은 .flip-picker로)
+      cl.classList.add("flip-picker");
+      cl.style.cssText =
+        `position:absolute;left:${-x}px;top:${-y}px;right:auto;bottom:auto;` +
+        `width:${W}px;height:${H}px;opacity:1;transition:none;pointer-events:none;` +
+        // 안의 position:fixed(BACK 버튼)가 타일이 아니라 이 복사본 기준으로 놓이게
+        `transform:translateZ(0);`;
+      // 캔버스는 복사되지 않으므로 같은 그림의 <img>로 바꿈
+      const cc = cl.querySelector("canvas");
+      if (cc) {
+        const img = document.createElement("img");
+        img.src = photo;
+        img.className = "flip-picker-photo";
+        cc.replaceWith(img);
       }
+      cl.querySelectorAll("[id]").forEach((el) => el.removeAttribute("id"));
+      return cl;
     };
-    document.querySelectorAll("#pickerLabels > *").forEach(drawText);
-    const back = document.getElementById("btnBack");
-    if (back) {
-      const st = getComputedStyle(back);
-      if (st.display !== "none" && st.visibility !== "hidden") {
-        const r = back.getBoundingClientRect();
-        ctx.fillStyle = st.backgroundColor;
-        ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(r.left, r.top, r.width, r.height, r.height / 2);
-        else ctx.rect(r.left, r.top, r.width, r.height);
-        ctx.fill();
-        ctx.font = `${st.fontWeight} ${st.fontSize} ${st.fontFamily}`;
-        ctx.fillStyle = st.color;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(back.textContent.trim(), r.left + r.width / 2, r.top + r.height / 2);
-        ctx.textAlign = "start";
-      }
-    }
-    return new Promise((res) => c.toBlob((b) => res(URL.createObjectURL(b))));
   }
 
   async function flipTransition(onDone) {
@@ -602,7 +564,7 @@
     flipping = true;
     const W = window.innerWidth;
     const H = window.innerHeight;
-    const url = await snapshotPicker();
+    const copy = makePickerCopier();
     const size = Math.ceil(W / FLIP_COLS);
     const rows = Math.ceil(H / size);
     const layer = document.createElement("div");
@@ -613,9 +575,8 @@
         const t = document.createElement("div");
         t.className = "flip-tile";
         t.style.cssText =
-          `left:${c * size}px;top:${r * size}px;width:${size}px;height:${size}px;` +
-          `background-image:url(${url});background-size:${W}px ${H}px;` +
-          `background-position:${-c * size}px ${-r * size}px`;
+          `left:${c * size}px;top:${r * size}px;width:${size}px;height:${size}px;`;
+        t.appendChild(copy(c * size, r * size, W, H));
         layer.appendChild(t);
         anims.push(
           t.animate(
@@ -641,7 +602,6 @@
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         layer.remove();
-        URL.revokeObjectURL(url);
         flipping = false;
       }),
     );
