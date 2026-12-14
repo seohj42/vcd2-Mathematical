@@ -13,11 +13,14 @@
   const OUTLINE_WIDTH = 14; // 한 겹 두께 (CSS px)
   const FILL_COLOR = "#FFFFFF"; // 큐브 안쪽
   // 외곽선 바깥 하프톤 점
-  const HALFTONE_COLOR = "#1B3FB8"; // 파란 외곽선보다 살짝 어두운 파랑 → 그림자처럼
+  const HALFTONE_COLOR = "#2962FF"; // 바깥쪽 파란 외곽선과 같은 색
+  const HALFTONE_MAX = 0.56; // 가장 큰 점 반지름 (칸 크기 대비) — 작을수록 얇아짐
+  const HALFTONE_HOLE_FROM = 0.34; // 반지름이 이 값(칸 대비)보다 크면 안에 하얀 점
+  const HALFTONE_HOLE = 0.38; // 하얀 점 반지름 (파란 점 대비)
   const HALFTONE_OFFSET = [7, 7]; // 그림자 방향 (오른쪽, 아래) CSS px
   const HALFTONE_CELL = 16; // 점 간격 (CSS px)
-  const HALFTONE_REACH = 120; // 외곽선에서 점이 사라지기까지 거리 (CSS px)
-  // 배경색 · + 격자 · 배경 타이틀은 style.css의 #home / .home-title 에서 조절
+  const HALFTONE_REACH = 90; // 외곽선에서 점이 사라지기까지 거리 (CSS px)
+  // 배경 · 글자 배치는 style.css의 #home / .home-room / .home-word 에서 조절
   const GRID_STEPS_HOME = [5, 10]; // 클릭할 때마다 N × N 바뀜 (순환)
   let gridStepIdx = 0; // 처음엔 5 × 5
   const ROT_SPEED = 0.13; // 자동 회전 속도 (rad / 초)
@@ -26,11 +29,10 @@
   const RENDER_SCALE = 1; // 1 = CSS 픽셀 해상도 (레티나 2배 대신). 더 낮추려면 0.75
   const MAX_FPS = 30; // 초당 렌더링 횟수 상한
 
-  // 타이틀 색수차: 채널이 좌우로 어긋나는 폭 (글자 크기 대비 비율)
-  const CA_SHIFT = 0.016;
-  const caLeft = document.getElementById("caLeft");
-  const caRight = document.getElementById("caRight");
-  const caText = document.querySelector(".ca-text");
+  // 화면 배치 (1728 × 1117 시안 기준 px) — 큐브 중심 위치와 크기
+  const DESIGN = [1728, 1117]; // 시안 크기 — 화면에 비율 그대로 맞춤 (style.css의 --u와 같음)
+  const CUBE_CENTER = [930, 420]; // 시안에서 큐브 중심 (막대가 모이는 곳)
+  const CAMERA_DIST = 39; // 시안 크기에서의 카메라 거리 (작을수록 큐브가 커짐)
 
   const home = document.getElementById("home");
   const mount = document.getElementById("homeCanvas");
@@ -166,6 +168,9 @@
       htCell: { value: 16 },
       htReach: { value: 120 },
       htOffset: { value: new THREE.Vector2() },
+      htMax: { value: HALFTONE_MAX },
+      htHoleFrom: { value: HALFTONE_HOLE_FROM },
+      htHole: { value: HALFTONE_HOLE },
     },
     vertexShader: vert,
     fragmentShader: `
@@ -175,6 +180,7 @@
       uniform vec3 fill;
       uniform vec3 htCol; uniform float htCell; uniform float htReach;
       uniform vec2 htOffset;
+      uniform float htMax; uniform float htHoleFrom; uniform float htHole;
 
       float distAt(vec2 q){
         vec4 s = texture2D(tSeed, q / res);
@@ -204,13 +210,18 @@
         vec2 center = (cellId + 0.5) * htCell + res * 0.5;
         float dc = distAt(center - htOffset); // 그림자처럼 살짝 비껴서 따라감
         float t = clamp((dc - edges.z) / htReach, 0.0, 1.0);
-        // 외곽선 바로 옆은 원이 서로 겹쳐(반지름 > 칸의 0.71배) 꽉 찬 면 → 파란 외곽선과 이어짐
-        float radius = htCell * 0.78 * pow(1.0 - t, 1.25);
-        float dotA = 1.0 - smoothstep(radius - 0.7, radius + 0.7, distance(p, center));
+        float radius = htCell * htMax * pow(1.0 - t, 1.25);
+        float dp = distance(p, center);
+        float dotA = 1.0 - smoothstep(radius - 0.7, radius + 0.7, dp);
         dotA *= step(0.6, radius);
+        // 큰 점은 가운데에 작은 하얀 점
+        float holeR = radius * htHole;
+        float holeA = (1.0 - smoothstep(holeR - 0.7, holeR + 0.7, dp))
+                    * step(htCell * htHoleFrom, radius);
+        vec3 dotCol = mix(htCol, vec3(1.0), holeA);
 
-        // 바깥은 투명 → CSS 배경(격자·타이틀)이 비침 (premultiplied alpha)
-        vec3 outCol = col * alpha + htCol * dotA * (1.0 - alpha);
+        // 바깥은 투명 → CSS 배경이 비침 (premultiplied alpha)
+        vec3 outCol = col * alpha + dotCol * dotA * (1.0 - alpha);
         float outA = alpha + dotA * (1.0 - alpha);
         gl_FragColor = vec4(outCol, outA);
       }`,
@@ -329,7 +340,7 @@
     const half = coreSize / 2;
     const radial = 0.25;
     const faceDim = Math.max(2, Math.ceil(Math.sqrt((N * N) / 6)));
-    const barW = (coreSize / faceDim) * 0.9;
+    const barW = (coreSize / faceDim) * 0.5; // 더 얇게
     const offset = Math.floor((faceDim * faceDim) / 2);
     const up = new THREE.Vector3(0, 1, 0);
 
@@ -368,33 +379,100 @@
     });
     bars.instanceMatrix.needsUpdate = true;
     pivot.add(bars);
+
   }
 
   // ---------- 카메라 / 크기 ----------
   function layout() {
     renderer.setSize(window.innerWidth, window.innerHeight);
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    // 화면이 세로로 좁을수록 멀리서 봄
-    const fit = Math.max(1, 1.25 / camera.aspect);
-    // 값이 작을수록 큐브가 커짐 (위아래가 살짝 잘리는 정도)
-    camera.position.set(0, 0, 36 * fit);
-    camera.lookAt(0, 0, 0);
+    fitCamera();
     makeTargets();
-    if (caText && caLeft && caRight) {
-      const d = parseFloat(getComputedStyle(caText).fontSize) * CA_SHIFT;
-      caLeft.setAttribute("dx", (-d).toFixed(2));
-      caRight.setAttribute("dx", d.toFixed(2));
-    }
   }
 
-  // ---------- 인터랙션 (포인터 방향으로 살짝 기울기) ----------
+  function fitCamera() {
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    camera.aspect = W / H;
+    // 시안 비율 그대로 맞춘 배치 (CSS와 같은 계산)
+    const u = Math.min(W / DESIGN[0], H / DESIGN[1]);
+    const cx = (W - DESIGN[0] * u) / 2 + CUBE_CENTER[0] * u;
+    const cy = (H - DESIGN[1] * u) / 2 + CUBE_CENTER[1] * u;
+    camera.setViewOffset(W, H, W / 2 - cx, H / 2 - cy, W, H);
+    camera.updateProjectionMatrix();
+
+    // 화면에 비례한 거리 → 큐브도 시안 비율대로 커지고 작아짐
+    const D = (CAMERA_DIST * H) / (DESIGN[1] * u);
+    camera.position.set(0, 0, D);
+    camera.lookAt(0, 0, 0);
+  }
+
+  // ---------- 인터랙션: 마우스 위치로 아주 살짝 기울기 ----------
+  const TILT_X = 0.12; // 위아래 기울기 최대 (rad) — 키우면 더 많이 기울어짐
+  const TILT_Y = 0.2; // 좌우 기울기 최대 (rad)
   const tilt = { x: 0, y: 0, tx: 0, ty: 0 };
   window.addEventListener("pointermove", (e) => {
-    // 마우스 위치에 따른 회전량 (rad) — 숫자를 키우면 더 많이 돎
-    tilt.tx = (e.clientY / window.innerHeight - 0.5) * 1.6;
-    tilt.ty = (e.clientX / window.innerWidth - 0.5) * 2.8;
+    tilt.tx = (e.clientY / window.innerHeight - 0.5) * TILT_X;
+    tilt.ty = (e.clientX / window.innerWidth - 0.5) * TILT_Y;
   });
+
+  // ---------- 타이틀: 마우스를 올리면 글자가 쫘르르 바뀌다 원래대로 ----------
+  const SCRAMBLE_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ#%&@$*+=";
+  const SCRAMBLE_MS = 700; // 전체 길이
+  const SCRAMBLE_TICK = 45; // 글자 바뀌는 간격
+  const words = [...document.querySelectorAll("#home .scramble")].map((el) => {
+    const text = el.textContent.trim();
+    el.textContent = "";
+    const chars = [...text].map((ch) => {
+      const sp = document.createElement("span");
+      sp.className = "sc-char";
+      sp.textContent = ch === " " ? "\u00A0" : ch;
+      sp.dataset.ch = ch === " " ? "\u00A0" : ch;
+      if (ch === " ") sp.dataset.space = "1";
+      el.appendChild(sp);
+      return sp;
+    });
+    const w = { el, chars, busy: false };
+    el.addEventListener("pointerenter", () => scramble(w));
+    return w;
+  });
+  function lockCharWidths() {
+    // 글자 폭 고정 → 바뀌는 동안 단어가 흔들리지 않게 (세로 글자는 높이)
+    words.forEach(({ el, chars }) => {
+      const vertical = getComputedStyle(el).writingMode.startsWith("vertical");
+      chars.forEach((sp) => {
+        sp.style.inlineSize = "";
+        sp.textContent = sp.dataset.ch;
+      });
+      chars.forEach((sp) => {
+        const r = sp.getBoundingClientRect();
+        sp.style.inlineSize = (vertical ? r.height : r.width) + "px";
+      });
+    });
+  }
+  function scramble(w) {
+    if (w.busy) return;
+    w.busy = true;
+    const start = performance.now();
+    const n = w.chars.length;
+    const timer = setInterval(() => {
+      const k = (performance.now() - start) / SCRAMBLE_MS; // 0 → 1
+      w.chars.forEach((sp, i) => {
+        // 앞 글자부터 차례로 원래 글자로 돌아옴
+        const settleAt = 0.35 + (0.65 * (i + 1)) / n;
+        sp.textContent =
+          k >= settleAt || sp.dataset.space
+            ? sp.dataset.ch
+            : SCRAMBLE_CHARS[Math.floor(Math.random() * SCRAMBLE_CHARS.length)];
+      });
+      if (k >= 1) {
+        clearInterval(timer);
+        w.chars.forEach((sp) => (sp.textContent = sp.dataset.ch));
+        w.busy = false;
+      }
+    }, SCRAMBLE_TICK);
+  }
+  if (document.fonts) document.fonts.ready.then(lockCharWidths);
+  else lockCharWidths();
 
   let theta = 0.6;
   const t0 = performance.now();
@@ -409,7 +487,7 @@
     last = now;
 
     theta += ROT_SPEED * dt;
-    const ease = 1 - Math.pow(0.96, dt * 60); // 프레임 수와 무관한 부드러운 추적
+    const ease = 1 - Math.pow(0.95, dt * 60); // 부드럽게 따라감
     tilt.x += (tilt.tx - tilt.x) * ease;
     tilt.y += (tilt.ty - tilt.y) * ease;
     const time = (now - t0) / 1000;
@@ -445,9 +523,131 @@
     }, 700);
   }
 
+  // ---------- PLAY: 다음 화면 조각이 적힌 정사각형들이 위에서부터 한 줄씩 뒤집히며 펼쳐짐 ----------
+  const FLIP_COLS = 16; // 가로 타일 개수 (정사각형 크기 = 화면 폭 / 16)
+  const FLIP_MS = 420; // 한 줄이 뒤집히는 시간
+  const FLIP_ROW_DELAY = 70; // 아랫줄로 내려갈 때마다 늦어지는 시간
+  let flipping = false;
+
+  // 다음 화면(칸 선택 화면)을 그림 한 장으로 — 타일 뒷면에 쓸 것
+  function snapshotPicker() {
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const c = document.createElement("canvas");
+    c.width = Math.round(W * dpr);
+    c.height = Math.round(H * dpr);
+    const ctx = c.getContext("2d");
+    ctx.scale(dpr, dpr);
+    const picker = document.getElementById("picker");
+    ctx.fillStyle = getComputedStyle(picker).backgroundColor || "#fff";
+    if (ctx.fillStyle === "rgba(0, 0, 0, 0)") ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, W, H);
+    // 사진 정사각형
+    const pc = document.getElementById("pickerCanvas");
+    if (pc && pc.width) {
+      const r = pc.getBoundingClientRect();
+      ctx.drawImage(pc, r.left, r.top, r.width, r.height);
+    }
+    // 글자 (N*N 라벨, BACK)
+    const drawText = (el) => {
+      const st = getComputedStyle(el);
+      if (st.display === "none" || st.visibility === "hidden" || +st.opacity === 0) return;
+      const r = el.getBoundingClientRect();
+      ctx.font = `${st.fontWeight} ${st.fontSize} ${st.fontFamily}`;
+      ctx.fillStyle = st.color;
+      if ("letterSpacing" in ctx) ctx.letterSpacing = st.letterSpacing;
+      const m = ctx.measureText("Hg");
+      const asc = m.fontBoundingBoxAscent;
+      const desc = m.fontBoundingBoxDescent;
+      const lh = parseFloat(st.lineHeight) || asc + desc;
+      ctx.textBaseline = "alphabetic";
+      const x = r.left + parseFloat(st.paddingLeft || 0);
+      const y = r.top + parseFloat(st.paddingTop || 0) + (lh - (asc + desc)) / 2 + asc;
+      ctx.fillText(el.textContent.trim(), x, y);
+    };
+    document.querySelectorAll("#pickerLabels > *").forEach(drawText);
+    const back = document.getElementById("btnBack");
+    if (back) {
+      const st = getComputedStyle(back);
+      if (st.display !== "none" && st.visibility !== "hidden") {
+        const r = back.getBoundingClientRect();
+        ctx.fillStyle = st.backgroundColor;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(r.left, r.top, r.width, r.height, r.height / 2);
+        else ctx.rect(r.left, r.top, r.width, r.height);
+        ctx.fill();
+        ctx.font = `${st.fontWeight} ${st.fontSize} ${st.fontFamily}`;
+        ctx.fillStyle = st.color;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(back.textContent.trim(), r.left + r.width / 2, r.top + r.height / 2);
+        ctx.textAlign = "start";
+      }
+    }
+    return new Promise((res) => c.toBlob((b) => res(URL.createObjectURL(b))));
+  }
+
+  async function flipTransition(onDone) {
+    if (flipping) return;
+    flipping = true;
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    const url = await snapshotPicker();
+    const size = Math.ceil(W / FLIP_COLS);
+    const rows = Math.ceil(H / size);
+    const layer = document.createElement("div");
+    layer.className = "flip-layer";
+    const anims = [];
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < FLIP_COLS; c++) {
+        const t = document.createElement("div");
+        t.className = "flip-tile";
+        t.style.cssText =
+          `left:${c * size}px;top:${r * size}px;width:${size}px;height:${size}px;` +
+          `background-image:url(${url});background-size:${W}px ${H}px;` +
+          `background-position:${-c * size}px ${-r * size}px`;
+        layer.appendChild(t);
+        anims.push(
+          t.animate(
+            [
+              { transform: `perspective(${size * 4}px) rotateX(90deg)` },
+              { transform: `perspective(${size * 4}px) rotateX(0deg)` },
+            ],
+            {
+              duration: FLIP_MS,
+              delay: r * FLIP_ROW_DELAY, // 같은 줄은 동시에
+              easing: "cubic-bezier(0.25, 0.8, 0.35, 1)",
+              fill: "both",
+            },
+          ).finished,
+        );
+      }
+    }
+    document.body.appendChild(layer);
+    await Promise.all(anims);
+    // 다 펼쳐지면 실제 화면으로 바꾸고 타일 제거
+    onDone();
+    // 실제 화면이 그려진 다음 프레임에 타일 제거
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        layer.remove();
+        URL.revokeObjectURL(url);
+        flipping = false;
+      }),
+    );
+  }
+
   btnEnter.addEventListener("click", (e) => {
     e.stopPropagation();
-    hideHome();
+    flipTransition(() => {
+      // 페이드 없이 즉시 숨김: 스타일을 바로 적용(reflow)한 뒤에 transition을 되돌려야
+      // 남은 0.6초 페이드가 타일이 사라진 뒤에 비치지 않음
+      home.style.transition = "none";
+      hideHome();
+      void home.offsetWidth;
+      home.style.transition = "";
+    });
   });
 
   // 홈 아무 곳이나 클릭 → 5×5 ↔ 10×10 전환
@@ -458,7 +658,10 @@
   if (btnHome) btnHome.addEventListener("click", showHome);
   window.addEventListener("go-home", showHome); // picker의 BACK 버튼
 
-  window.addEventListener("resize", layout);
+  window.addEventListener("resize", () => {
+    layout();
+    lockCharWidths();
+  });
 
   // sketch.js가 사진을 1:1로 자른 뒤 알려줌
   window.addEventListener("source-ready", (e) => {

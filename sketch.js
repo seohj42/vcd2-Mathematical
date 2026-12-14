@@ -415,6 +415,14 @@ function init3D() {
     const hits = raycaster.intersectObjects(barMeshes, false);
     if (hits.length > 0) {
       select3DBar(hits[0].object);
+    } else if (metricMode === "rgb" && hitsGhostCube()) {
+      // RGB 모드: 투명 큐브 안쪽을 클릭하면 큐브 보이기/숨기기
+      btnToggleEmpty.click();
+    } else if (selected3DMesh) {
+      // 빈 곳 클릭 → 선택 해제
+      if (selected3DMesh.material) selected3DMesh.material.emissive.setHex(0x000000);
+      selected3DMesh = null;
+      window.dispatchEvent(new Event("bar-deselect"));
     }
   });
 
@@ -450,6 +458,18 @@ function updateInspectorUI(targetTile = null) {
   inspRgbDist.textContent = `${cDist.toFixed(1)} / 441.7`;
 }
 
+// 클릭한 광선이 RGB 투명 큐브(정육면체 범위)를 지나는지
+function hitsGhostCube() {
+  const size = ghostCubeGroup && ghostCubeGroup.userData.size;
+  if (!size) return false;
+  const h = size / 2;
+  const box = new THREE.Box3(
+    new THREE.Vector3(-h, -h, -h),
+    new THREE.Vector3(h, h, h),
+  ).applyMatrix4(ghostCubeGroup.matrixWorld);
+  return raycaster.ray.intersectsBox(box);
+}
+
 function select3DBar(mesh) {
   if (selected3DMesh && selected3DMesh.material) {
     selected3DMesh.material.emissive.setHex(0x000000);
@@ -466,6 +486,7 @@ function select3DBar(mesh) {
  * RGB 전체 정육면체 격자(존재하지 않는 색 영역까지 포함한 3D 와이어프레임 & 빈 복셀) 생성
  */
 function buildGhostRgbCube(coreSize, bins) {
+  ghostCubeGroup.userData.size = coreSize; // 클릭 판정용 (투명 큐브 켜기/끄기)
   while (ghostCubeGroup.children.length > 0) {
     const child = ghostCubeGroup.children[0];
     if (child.geometry) child.geometry.dispose();

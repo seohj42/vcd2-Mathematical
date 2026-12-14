@@ -13,69 +13,49 @@
   <body>
     <!-- Home: 외곽선만 보이는 회전 바 큐브 -->
     <section id="home">
-      <!-- 색수차 필터: 글자 모양을 R·G·B 채널별로 좌우로만 어긋나게 분리 -->
-      <svg width="0" height="0" style="position: absolute" aria-hidden="true">
-        <filter
-          id="rgbSplit"
-          x="-5%"
-          y="-5%"
-          width="110%"
-          height="110%"
-          color-interpolation-filters="sRGB"
-        >
-          <!-- 왼쪽(R) · 가운데(G) · 오른쪽(B) 글자 모양 -->
-          <feOffset id="caLeft" in="SourceAlpha" dx="-4" dy="0" result="aL" />
-          <feOffset id="caRight" in="SourceAlpha" dx="4" dy="0" result="aR" />
-          <feColorMatrix
-            in="aL"
-            type="matrix"
-            result="cL"
-            values="0 0 0 1 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0 1"
-          />
-          <feColorMatrix
-            in="SourceAlpha"
-            type="matrix"
-            result="cC"
-            values="0 0 0 0 0  0 0 0 1 0  0 0 0 0 0  0 0 0 0 1"
-          />
-          <feColorMatrix
-            in="aR"
-            type="matrix"
-            result="cR"
-            values="0 0 0 0 0  0 0 0 0 0  0 0 0 1 0  0 0 0 0 1"
-          />
-          <feComposite
-            in="cL"
-            in2="cC"
-            operator="arithmetic"
-            k2="1"
-            k3="1"
-            result="cLC"
-          />
-          <feComposite
-            in="cLC"
-            in2="cR"
-            operator="arithmetic"
-            k2="1"
-            k3="1"
-            result="all"
-          />
-          <!-- 글자가 있는 채널은 빛이 빠짐(0) → 겹치면 검정, 틈은 하늘색·파랑·빨강·노랑·초록 -->
-          <feColorMatrix
-            in="all"
-            type="matrix"
-            values="-1 0 0 0 1  0 -1 0 0 1  0 0 -1 0 1  1 1 1 0 0"
-          />
-        </filter>
+      <!-- 회색 공간: 계단 모양 블록들을 합친 하나의 마스크 + 전체에 하나의 그라데이션 (시안 px 좌표) -->
+      <svg class="home-room home-stage" viewBox="0 0 1728 1117" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <clipPath id="roomShape">
+            <!-- 맨 위: 왼쪽·위 화면 끝까지 -->
+            <rect x="-4000" y="-4000" width="4990" height="4088" />
+            <rect x="303" y="88" width="990" height="88" />
+            <rect x="120" y="305" width="990" height="88" />
+            <rect x="193" y="393" width="990" height="88" />
+            <rect x="368" y="481" width="990" height="88" />
+            <rect x="535" y="562" width="990" height="88" />
+            <rect x="730" y="634" width="990" height="88" />
+            <rect x="496" y="722" width="990" height="88" />
+            <!-- 맨 아래: 오른쪽 화면 끝까지 -->
+            <rect x="915" y="810" width="5000" height="88" />
+          </clipPath>
+          <!-- 위(벽) → 수평선 → 아래(바닥) -->
+          <linearGradient id="roomWall" x1="0" y1="0" x2="0" y2="898" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#ececea" />
+            <stop offset="0.5" stop-color="#dededc" />
+            <stop offset="0.62" stop-color="#d4d4d1" />
+            <stop offset="1" stop-color="#bdbdb9" />
+          </linearGradient>
+          <!-- 공간 안쪽을 비추는 조명 -->
+          <radialGradient id="roomLight" cx="820" cy="380" r="760" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#ffffff" stop-opacity="0.55" />
+            <stop offset="1" stop-color="#ffffff" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+        <g clip-path="url(#roomShape)">
+          <rect x="-4000" y="-4000" width="10000" height="4898" fill="url(#roomWall)" />
+          <rect x="-4000" y="-4000" width="10000" height="4898" fill="url(#roomLight)" />
+        </g>
       </svg>
-      <div class="home-title" aria-hidden="true">
-        <span class="ca-text">MATHEMATICAL</span>
-      </div>
       <div id="homeCanvas"></div>
-      <div class="home-ui">
-        <footer class="home-bottom">
-          <button id="btnEnter" class="btn-enter" type="button">ENTER</button>
-        </footer>
+      <!-- 글자는 큐브 위에 -->
+      <div class="home-type home-stage">
+        <p class="home-credit">COMMUNICATION DESIGN (2)<br />SEO HYO JUNG</p>
+        <button id="btnEnter" class="btn-enter" type="button">PLAY</button>
+        <div class="home-title2">
+          <div class="home-word home-word-light scramble">MATHEMATICAL</div>
+          <div class="home-word home-word-bold scramble">CUBE SIMULATION</div>
+        </div>
       </div>
     </section>
 
@@ -115,46 +95,34 @@
       <span id="eyedropper-text">P(0, 0) = (0, 0, 0)</span>
     </div>
 
-    <!-- Stage 4: 3D Container (가운데) -->
-    <div id="stage3d"></div>
+    <!-- Stage 4: 3D (화면 전체). 큰 N*N 글자는 3D 막대 뒤에 깔림 -->
+    <div id="stage3d">
+      <div id="s4BigN" class="s4-bign" aria-hidden="true">10*10</div>
+    </div>
 
-    <!-- Stage 4: 왼쪽 — 원본 이미지(클릭 = 이전 화면) + 격자 크기별 비교 -->
-    <aside id="s4Left" class="s4-panel s4-left">
-      <canvas id="s4Source" class="s4-source" title="Back"></canvas>
-      <div id="s4Strip" class="s4-thumbs">
-        <button type="button" class="s4-thumb" data-n="5"><canvas></canvas><span>5×5</span></button>
-        <button type="button" class="s4-thumb" data-n="10"><canvas></canvas><span>10×10</span></button>
-        <button type="button" class="s4-thumb" data-n="25"><canvas></canvas><span>25×25</span></button>
-        <button type="button" class="s4-thumb" data-n="40"><canvas></canvas><span>40×40</span></button>
-      </div>
-    </aside>
+    <!-- 클릭한 막대의 정보 (막대를 따라다님) -->
+    <div id="s4Card" class="s4-card" aria-live="polite">
+      <div class="s4-card-head"><span id="s4CardSwatch" class="s4-card-swatch"></span><span id="s4CardP">P(0, 0)</span></div>
+      <div id="s4CardRgb">RGB(0, 0, 0)</div>
+      <div id="s4CardHex" class="s4-card-mute">#000000</div>
+      <div id="s4CardD" class="s4-card-math">d = 0</div>
+      <div id="s4CardC" class="s4-card-math">ΔRGB = 0</div>
+      <div id="s4CardL" class="s4-card-math">L = 0</div>
+    </div>
 
-    <!-- Stage 4: 오른쪽 — 선택한 칸 · 규칙 수식 · 시점 · 슬라이더 -->
-    <aside id="s4Right" class="s4-panel s4-right">
-      <section class="s4-block">
-        <div id="s4Coord" class="s4-big">P(0, 0)</div>
-        <div class="s4-row s4-row-left">
-          <span id="s4Swatch" class="s4-swatch"></span>
-          <span id="s4Rgb">RGB(0, 0, 0)</span>
-          <span id="s4Hex" class="s4-mute">#000000</span>
-        </div>
-      </section>
-
-      <section class="s4-block">
-        <div id="s4RuleLen" class="s4-rule">d = √(Δx² + Δy²) → L</div>
-        <div id="s4RuleHeight" class="s4-rule">ΔRGB = √(ΔR² + ΔG² + ΔB²)</div>
-        <div id="s4RuleColor" class="s4-rule">c̄ = mean(cell) → color</div>
-        <div id="s4Compare" class="s4-rule s4-mute"></div>
-      </section>
-
-      <section class="s4-block s4-view">
-        <span id="s4Theta">θ 0°</span>
-        <span id="s4Phi">φ 0°</span>
-        <span id="s4Zoom">×1.00</span>
-      </section>
-
-      <div id="s4Sliders" class="s4-block"></div>
-    </aside>
+    <!-- Stage 4: 3D 위에 떠 있는 정보 -->
+    <div id="s4Hud" class="s4-hud">
+      <nav id="s4Tabs" class="s4-tabs">
+        <button type="button" data-n="5">5*5</button>
+        <button type="button" data-n="10">10*10</button>
+        <button type="button" data-n="25">25*25</button>
+        <button type="button" data-n="40">40*40</button>
+      </nav>
+      <!-- 클릭하면 Grid ↔ RGB Space 전환 -->
+      <button id="s4Head" type="button" class="s4-head">P(0, 0)</button>
+      <button id="s4Back" type="button" class="s4-back">BACK</button>
+      <div id="s4Sliders" class="s4-sliders"></div>
+    </div>
 
     <!-- Stage 4: Side Inspector Panel (Clicked Voxel Info) -->
     <div id="inspectorPanel" class="inspector-panel">
@@ -239,7 +207,7 @@
         <div class="slider-item">
           <div class="slider-header">
             <span>Bar</span>
-            <span id="valThickness">0.90</span>
+            <span id="valThickness">0.40</span>
           </div>
           <input
             id="sliderThickness"
@@ -247,7 +215,7 @@
             min="0.2"
             max="1.15"
             step="0.01"
-            value="0.90"
+            value="0.40"
           />
         </div>
       </div>

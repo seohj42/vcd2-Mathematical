@@ -25,6 +25,9 @@
   const FADE_MS = 260; // 모자이크 완성 후 반투명으로 바뀌는 시간
   const DIM_ALPHA = 0.32; // 커서가 없는 칸의 불투명도
   const LINE_COLOR = "#ffffff";
+  // 사진 위에 마우스를 올리면 지금 N의 격자가 반투명하게 아래에서 위로 슥 올라옴
+  const PREVIEW_ALPHA = 0.5; // 미리보기 격자 불투명도
+  const PREVIEW_MS = 380; // 올라오는(내려가는) 시간
 
   const picker = document.getElementById("picker");
   const square = document.getElementById("pickerSquare");
@@ -40,6 +43,10 @@
   let hover = null; // { row, col }
   let tiles = []; // 현재 N의 평균색
   let rafId = 0;
+  let preview = 0; // 0 = 안 보임, 1 = 다 올라옴
+  let previewTarget = 0;
+  let previewRaf = 0;
+  let previewLast = 0;
 
   const N = () => STEPS[stepIdx];
   const easeOut = (t) => 1 - Math.pow(1 - t, 3);
@@ -142,6 +149,48 @@
     }
   }
 
+  // 미리보기 격자: 아래쪽부터 위로 드러남 (경계는 부드럽게)
+  function drawPreview(n, W, H) {
+    const p = easeOut(preview);
+    const top = H * (1 - p);
+    const soft = H * 0.12;
+    const lw = Math.max(1, Math.round(window.devicePixelRatio || 1));
+    ctx.save();
+    const g = ctx.createLinearGradient(0, top - soft, 0, top + soft);
+    g.addColorStop(0, "rgba(255,255,255,0)");
+    g.addColorStop(1, `rgba(255,255,255,${PREVIEW_ALPHA * p})`);
+    ctx.fillStyle = g;
+    for (let i = 1; i < n; i++) {
+      const x = Math.round((W * i) / n - lw / 2);
+      const y = Math.round((H * i) / n - lw / 2);
+      const vy = Math.max(0, top - soft);
+      ctx.fillRect(x, vy, lw, H - vy); // 세로선
+      if (y + lw > top - soft) ctx.fillRect(0, y, W, lw); // 가로선
+    }
+    ctx.restore();
+  }
+
+  function previewLoop(now) {
+    const dt = previewLast ? now - previewLast : 16;
+    previewLast = now;
+    const step = dt / PREVIEW_MS;
+    preview =
+      previewTarget > preview
+        ? Math.min(previewTarget, preview + step)
+        : Math.max(previewTarget, preview - step);
+    if (mode === "photo") draw(now);
+    if (preview !== previewTarget) previewRaf = requestAnimationFrame(previewLoop);
+    else {
+      previewRaf = 0;
+      previewLast = 0;
+    }
+  }
+
+  function setPreview(on) {
+    previewTarget = on ? 1 : 0;
+    if (!previewRaf && preview !== previewTarget) previewRaf = requestAnimationFrame(previewLoop);
+  }
+
   function draw(now) {
     const W = canvas.width;
     const H = canvas.height;
@@ -155,6 +204,8 @@
     if (mode === "photo" || mode === "animating") {
       ctx.drawImage(croppedSquareCanvas, 0, 0, W, H);
     }
+
+    if (mode === "photo" && preview > 0) drawPreview(n, W, H);
 
     if (mode === "animating" || mode === "mosaic") {
       const fade =
@@ -211,6 +262,8 @@
     if (!tiles.length) return;
     mode = "animating";
     hover = null;
+    preview = 0;
+    previewTarget = 0;
     animStart = performance.now();
     kick();
   }
@@ -258,7 +311,10 @@
     }
   });
 
+  square.addEventListener("mouseenter", () => setPreview(true));
+
   square.addEventListener("mousemove", (e) => {
+    if (mode === "photo" && previewTarget === 0) setPreview(true);
     if (mode !== "mosaic") return;
     const c = cellAt(e);
     if (!hover || hover.row !== c.row || hover.col !== c.col) {
@@ -268,6 +324,7 @@
   });
 
   square.addEventListener("mouseleave", () => {
+    setPreview(false);
     if (mode !== "mosaic") return;
     hover = null;
     draw(performance.now());

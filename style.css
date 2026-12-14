@@ -295,17 +295,22 @@ input[type="range"]::-moz-range-thumb {
    HOME — 회전하는 외곽선 큐브
    ========================================================= */
 #home {
+  /* 시안(1728 × 1117)을 비율 그대로 화면에 맞춤: 시안 1px = var(--u)
+     화면이 더 넓거나 길면 남는 쪽은 여백, 구성은 가운데 */
+  --u: min(calc(100vw / 1728), calc(100vh / 1117));
+  --ox: calc((100vw - 1728 * var(--u)) / 2);
+  --oy: calc((100vh - 1117 * var(--u)) / 2);
+  --ink: #171717;
   position: fixed;
   inset: 0;
   z-index: 100;
   cursor: pointer;
   transition: opacity 0.6s ease;
-  /* 배경: #EAEAEA 위에 서로 떨어진 연두색 + 표시 격자 (150px 간격) */
-  background-color: #eaeaea;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cpath d='M75 68v14M68 75h14' stroke='%23DFFFA5' stroke-width='3.5'/%3E%3C/svg%3E");
-  background-size: 150px 150px;
-  background-position: center center;
+  background: #ffffff;
   overflow: hidden;
+  font-family:
+    "Pretendard Variable", Pretendard, "Helvetica Neue", Arial, sans-serif;
+  color: var(--ink);
 }
 
 #home.is-hidden {
@@ -313,33 +318,9 @@ input[type="range"]::-moz-range-thumb {
   pointer-events: none;
 }
 
-/* 배경 타이틀 (큐브 뒤) — 화면 위쪽 1/3 영역 안에 배치 */
-.home-title {
-  position: absolute;
-  top: -4vw; /* 세로로 늘린 만큼 생기는 위 여백을 당겨 올림 */
-  left: 0;
-  right: 0;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  font-family: "PP Neue Montreal", "Pretendard Variable", sans-serif;
-  font-weight: 800; /* PP Neue Montreal Extrabold */
-  letter-spacing: -0.04em;
-  font-size: 13.2vw; /* MATHEMATICAL 전체가 화면 너비에 딱 들어가는 크기 */
-  line-height: 1;
-  color: #000000;
-  white-space: nowrap;
-  transform: scaleY(2.8); /* 세로 비율 280% */
-  transform-origin: center top;
-  pointer-events: none;
-}
-
-/* 색수차: index.html의 SVG 필터(#rgbSplit)로 R·G·B 채널을 좌우로만 좁게 분리
-   왼쪽 가장자리 하늘색 → 파랑 → 검정 → 빨강 → 노랑 (오른쪽),
-   하늘색과 노랑이 만나는 틈은 밝은 초록. 어긋나는 폭은 home.js의 CA_SHIFT */
-.ca-text {
-  color: #000000;
-  filter: url(#rgbSplit);
+/* 회색 공간 (index.html의 SVG): 하나의 울퉁불퉁한 마스크에 그라데이션 */
+.home-room {
+  overflow: visible;
 }
 
 #homeCanvas,
@@ -351,38 +332,74 @@ input[type="range"]::-moz-range-thumb {
   display: block;
 }
 
-.home-ui {
+/* 글자 레이어 (큐브 위) */
+.home-stage {
   position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  padding: 26px 30px;
+  left: var(--ox);
+  top: var(--oy);
+  width: calc(1728 * var(--u));
+  height: calc(1117 * var(--u));
   pointer-events: none;
 }
 
-.home-bottom {
-  display: flex;
-  justify-content: center;
-  align-items: flex-end;
-  padding-bottom: 34px;
+.home-credit {
+  position: absolute;
+  left: calc(51 * var(--u) - var(--ox)); /* 화면 왼쪽 끝 기준 */
+  top: calc(587 * var(--u));
+  margin: 0;
+  font-weight: 400;
+  font-size: calc(24 * var(--u));
+  line-height: calc(38 * var(--u));
+  letter-spacing: -0.02em;
 }
 
-/* 입장 버튼: 어두운 알약 모양 + Futura */
+.home-title2 {
+  position: absolute;
+  left: calc(50 * var(--u) - var(--ox)); /* 화면 왼쪽 끝 기준 */
+  top: calc(842 * var(--u));
+}
+
+.home-word {
+  font-size: calc(103 * var(--u));
+  line-height: calc(118 * var(--u));
+  letter-spacing: -0.02em; /* em은 이 글자 크기 기준이어야 해서 상속 대신 직접 지정 */
+  white-space: nowrap;
+  pointer-events: auto;
+}
+
+.home-word-light {
+  font-weight: 300;
+}
+
+.home-word-bold {
+  font-weight: 700;
+}
+
+.sc-char {
+  display: inline-block;
+  text-align: center;
+}
+
+/* 입장 버튼: 어두운 알약 */
 .btn-enter {
+  position: absolute;
+  left: calc(51 * var(--u) - var(--ox)); /* 화면 왼쪽 끝 기준 */
+  top: calc(731 * var(--u));
+  height: calc(44 * var(--u));
+  width: calc(144 * var(--u));
+  padding: 0;
+  text-align: center;
   pointer-events: auto;
   appearance: none;
   border: none;
   border-radius: 999px;
-  background: #222222;
+  background: var(--ink);
   color: #ffffff;
-  font-family: Futura, "Futura PT", "Century Gothic", "Avenir Next", sans-serif;
-  font-size: 17px;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  min-width: 190px;
-  padding: 7px 36px 6px;
+  font-family: inherit;
+  font-size: calc(28 * var(--u));
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1;
   cursor: pointer;
   transition:
     background 0.2s ease,
@@ -394,10 +411,6 @@ input[type="range"]::-moz-range-thumb {
   transform: translateY(-2px);
 }
 
-.btn-enter:active {
-  transform: translateY(0);
-}
-
 /* 홈이 떠 있을 때는 스테이지 UI 숨김 */
 body.on-home .top-bar,
 body.on-home #controls3d,
@@ -405,40 +418,10 @@ body.on-home #inspectorPanel {
   visibility: hidden;
 }
 
-@media (max-width: 640px) {
-  .home-ui {
-    padding: 20px 16px;
-  }
-}
-
 /* =========================================================
    PICKER — ENTER 후 화면 (STAGE 01~03 대체)
    디자인 기준: MacBook Pro 16" (1728 × 1117 pt)
    ========================================================= */
-@font-face {
-  font-family: "PP Neue Montreal";
-  src:
-    local("PP Neue Montreal"),
-    local("PPNeueMontreal-Regular"),
-    url("fonts/PPNeueMontreal-Regular.woff2") format("woff2"),
-    url("fonts/PPNeueMontreal-Regular.otf") format("opentype");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "PP Neue Montreal";
-  src:
-    local("PP Neue Montreal Extrabold"),
-    local("PPNeueMontreal-Extrabold"),
-    url("fonts/PPNeueMontreal-Extrabold.woff2") format("woff2"),
-    url("fonts/PPNeueMontreal-Extrabold.otf") format("opentype");
-  font-weight: 800;
-  font-style: normal;
-  font-display: swap;
-}
-
 /* 기존 2D 스테이지는 picker로 대체 */
 #stage2d {
   display: none !important;
@@ -496,7 +479,8 @@ body.on-home #inspectorPanel {
   left: 0;
   top: calc(var(--f) * 100%);
   transform: translateY(calc(var(--f) * -100%));
-  font-family: "PP Neue Montreal", "Helvetica Neue", Arial, sans-serif;
+  font-family:
+    "Pretendard Variable", Pretendard, "Helvetica Neue", Arial, sans-serif;
   font-weight: 400;
   font-size: calc(var(--pt) * var(--s));
   line-height: 0.78;
@@ -621,9 +605,9 @@ body.on-picker #inspectorPanel {
   --s4-accent: #ff2d55;
 }
 
-/* 3D는 가운데 영역만 차지 */
+/* 3D는 화면 전체, 정보 패널은 그 위에 떠 있음 */
 #stage3d {
-  inset: 0 var(--s4-right) 0 var(--s4-left);
+  inset: 0;
 }
 
 /* 3D 화면에서는 상단 BACK 대신 원본 이미지를 눌러 돌아감 */
@@ -642,11 +626,12 @@ body.in-3d .top-bar {
   top: 0;
   bottom: 0;
   z-index: 25;
-  font-family: "PP Neue Montreal", "Helvetica Neue", Arial, sans-serif;
+  font-family:
+    "Pretendard Variable", Pretendard, "Helvetica Neue", Arial, sans-serif;
   color: var(--s4-ink);
   font-variant-numeric: tabular-nums;
-  background: rgba(255, 255, 255, 0.6);
-  overflow-y: auto;
+  background: transparent;
+  overflow: visible;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.4s ease;
@@ -654,6 +639,13 @@ body.in-3d .top-bar {
 
 body.in-3d .s4-panel {
   opacity: 1;
+}
+
+/* 패널의 빈 곳은 3D 조작(회전·클릭)이 그대로 통과, 정보·버튼만 반응 */
+body.in-3d .s4-panel .s4-source,
+body.in-3d .s4-panel .s4-thumb,
+body.in-3d .s4-panel #s4Sliders,
+body.in-3d .s4-panel .mode-switch {
   pointer-events: auto;
 }
 
@@ -666,7 +658,6 @@ body.in-3d .s4-panel {
   left: 0;
   width: var(--s4-left);
   padding: 28px 24px;
-  border-right: 1px solid var(--s4-line);
 }
 
 .s4-source {
@@ -725,7 +716,6 @@ body.in-3d .s4-panel {
   right: 0;
   width: var(--s4-right);
   padding: 20px 26px;
-  border-left: 1px solid var(--s4-line);
 }
 
 .s4-block {
@@ -808,7 +798,8 @@ body.in-3d .s4-panel {
 }
 
 #s4Sliders .slider-header {
-  font-family: "PP Neue Montreal", "Helvetica Neue", Arial, sans-serif;
+  font-family:
+    "Pretendard Variable", Pretendard, "Helvetica Neue", Arial, sans-serif;
   font-size: 13px;
   letter-spacing: 0;
   text-transform: none;
@@ -823,7 +814,7 @@ body.in-3d .s4-panel {
 }
 .s4-right .mode-switch .btn-minimal {
   padding: 0;
-  font-family: "PP Neue Montreal", "Pretendard", sans-serif;
+  font-family: "Pretendard Variable", Pretendard, sans-serif;
   font-size: 13px;
   letter-spacing: 0;
   text-transform: none;
@@ -834,4 +825,268 @@ body.in-3d .s4-panel {
 }
 #s4Hex {
   margin-left: 10px;
+}
+
+/* 3D 패널 타이포: 칸 선택 화면(N*N 라벨)과 같은 결 — 검정, 좁은 자간 */
+.s4-panel,
+.s4-panel .slider-header,
+.s4-right .mode-switch .btn-minimal {
+  letter-spacing: -0.02em;
+  font-variant-numeric: normal;
+  color: #000000;
+}
+.s4-panel .s4-mute,
+.s4-right .mode-switch .btn-minimal:not(.active) {
+  color: #8a8a86;
+}
+.s4-big {
+  font-size: 56px;
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+}
+
+/* 타이틀 스크램블: 글자마다 폭 고정 */
+.ca-char {
+  display: inline-block;
+  text-align: center;
+}
+
+/* PLAY 화면 전환: 뒤집히는 정사각형 타일 (home.js의 flipTransition) */
+.flip-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  pointer-events: all;
+  overflow: hidden;
+}
+.flip-tile {
+  position: absolute;
+  backface-visibility: hidden;
+  transform: perspective(400px) rotateX(90deg);
+}
+
+/* =========================================================
+   STAGE 04 — 3D 위에 떠 있는 정보 (시안 1728 × 1117 기준 px)
+   ========================================================= */
+#s4Left,
+#s4Right {
+  display: none !important;
+}
+
+body {
+  --s4u: min(calc(100vw / 1728), calc(100vh / 1117));
+}
+
+/* 3D 캔버스는 큰 N*N 글자보다 위 */
+#stage3d canvas {
+  position: relative;
+  z-index: 1;
+}
+
+/* 오른쪽 아래 아주 큰 N*N — 3D 막대 뒤 */
+.s4-bign {
+  position: absolute;
+  right: calc(24 * var(--s4u));
+  bottom: calc(-4 * var(--s4u));
+  z-index: 0;
+  font-family: "Pretendard Variable", Pretendard, "Helvetica Neue", Arial, sans-serif;
+  font-weight: 400; /* 칸 선택 화면 오른쪽 N*N 숫자와 같은 굵기 */
+  font-size: calc(688 * var(--s4u)); /* 430 × 1.6 */
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+
+.s4-hud {
+  position: fixed;
+  left: calc(33 * var(--s4u));
+  top: calc(128 * var(--s4u));
+  z-index: 25;
+  font-family: "Pretendard Variable", Pretendard, "Helvetica Neue", Arial, sans-serif;
+  color: #171717;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+body.in-3d .s4-hud {
+  opacity: 1;
+}
+
+.s4-tabs {
+  display: flex;
+  gap: calc(76 * var(--s4u));
+}
+
+.s4-tabs button,
+.s4-head {
+  appearance: none;
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  letter-spacing: -0.02em;
+  cursor: pointer;
+}
+
+body.in-3d .s4-tabs button,
+body.in-3d .s4-head {
+  pointer-events: auto;
+}
+
+.s4-tabs button {
+  font-size: calc(38 * var(--s4u));
+  font-weight: 600;
+  color: #5a5a5a;
+  transition: color 0.2s ease;
+}
+
+.s4-tabs button:hover {
+  color: #171717;
+}
+
+/* 지금 보고 있는 격자는 연한 회색 */
+.s4-tabs button.is-on {
+  color: #c4c4c4;
+  cursor: default;
+}
+
+.s4-head {
+  display: block;
+  margin-top: calc(14 * var(--s4u));
+  font-size: calc(180 * var(--s4u));
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* BACK: 어두운 알약 */
+.s4-back {
+  display: block;
+  margin-top: calc(44 * var(--s4u));
+  height: calc(39 * var(--s4u));
+  padding: 0 calc(33 * var(--s4u));
+  appearance: none;
+  border: none;
+  border-radius: 999px;
+  background: #171717;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: calc(24 * var(--s4u));
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+.s4-back:hover {
+  background: #000000;
+}
+body.in-3d .s4-back,
+body.in-3d .s4-sliders {
+  pointer-events: auto;
+}
+
+/* 슬라이더: BACK 아래 세로로 */
+.s4-sliders {
+  margin-top: calc(48 * var(--s4u));
+  width: calc(300 * var(--s4u));
+}
+#s4Sliders #controls3d {
+  position: static;
+  display: block;
+  opacity: 1;
+  pointer-events: auto;
+}
+#s4Sliders .mode-switch {
+  display: none !important; /* 모드 전환은 큰 글자를 눌러서 */
+}
+#s4Sliders .sliders-group {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: calc(26 * var(--s4u));
+  padding: 0;
+  background: transparent;
+}
+#s4Sliders .slider-item {
+  min-width: 0;
+  gap: calc(12 * var(--s4u));
+}
+#s4Sliders .slider-header {
+  font-family: inherit;
+  font-size: calc(20 * var(--s4u));
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  text-transform: none;
+  color: #171717;
+}
+
+/* GRID / RGB 전환 버튼은 어디에도 표시하지 않음 */
+.mode-switch {
+  display: none !important;
+}
+
+/* 슬라이더는 왼쪽 정렬 (예전 하단 가로 배치 설정 무효화) */
+#s4Sliders #controls3d {
+  left: auto;
+  right: auto;
+  bottom: auto;
+  justify-content: flex-start;
+  align-items: stretch;
+}
+
+/* 클릭한 막대 정보 카드 */
+.s4-card {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 26;
+  min-width: calc(220 * var(--s4u));
+  padding: calc(16 * var(--s4u)) calc(18 * var(--s4u));
+  border-radius: calc(14 * var(--s4u));
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
+  font-family: "Pretendard Variable", Pretendard, "Helvetica Neue", Arial, sans-serif;
+  font-size: calc(18 * var(--s4u));
+  line-height: 1.55;
+  letter-spacing: -0.02em;
+  color: #171717;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+body.in-3d .s4-card.is-on {
+  opacity: 1;
+}
+.s4-card-head {
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--s4u));
+  font-size: calc(30 * var(--s4u));
+  font-weight: 600;
+  line-height: 1.2;
+  margin-bottom: calc(6 * var(--s4u));
+}
+.s4-card-swatch {
+  width: calc(22 * var(--s4u));
+  height: calc(22 * var(--s4u));
+  border-radius: calc(5 * var(--s4u));
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+  flex-shrink: 0;
+}
+.s4-card-mute {
+  color: #8a8a86;
+}
+.s4-card-math {
+  font-variant-numeric: tabular-nums;
+}
+#s4CardD {
+  margin-top: calc(8 * var(--s4u));
 }
