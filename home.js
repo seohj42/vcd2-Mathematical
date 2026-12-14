@@ -524,7 +524,8 @@
   }
 
   // ---------- PLAY: 다음 화면 조각이 적힌 정사각형들이 위에서부터 한 줄씩 뒤집히며 펼쳐짐 ----------
-  const FLIP_COLS = 16; // 가로 타일 개수 (정사각형 크기 = 화면 폭 / 16)
+  // 가로 타일 개수 (정사각형 크기 = 화면 폭 / 개수). 폰은 타일 수를 줄여 메모리 부담을 낮춤
+  const flipCols = () => (Math.min(window.innerWidth, window.innerHeight) < 600 ? 7 : 16);
   const FLIP_MS = 420; // 한 줄이 뒤집히는 시간
   const FLIP_ROW_DELAY = 70; // 아랫줄로 내려갈 때마다 늦어지는 시간
   let flipping = false;
@@ -536,6 +537,21 @@
     const picker = document.getElementById("picker");
     const pc = document.getElementById("pickerCanvas");
     const photo = pc && pc.width ? pc.toDataURL("image/png") : "";
+    // position:fixed 요소(BACK 등)는 복사본 안에서 제자리에 오도록 절대 좌표로 고정해 둠.
+    // (예전엔 복사본마다 transform:translateZ(0)을 줬는데, 그러면 타일마다 화면 크기
+    //  레이어가 생겨 폰에서 메모리가 터짐)
+    const all = [...picker.querySelectorAll("*")];
+    const fixedAt = new Map();
+    all.forEach((el, i) => {
+      if (getComputedStyle(el).position !== "fixed") return;
+      // 복사본 안에서는 가장 가까운 position 지정 조상 기준으로 놓이므로 그 위치를 뺌
+      let anc = el.parentElement;
+      while (anc && anc !== picker && getComputedStyle(anc).position === "static")
+        anc = anc.parentElement;
+      const r = el.getBoundingClientRect();
+      const a = (anc || picker).getBoundingClientRect();
+      fixedAt.set(i, { left: r.left - a.left, top: r.top - a.top, width: r.width, height: r.height });
+    });
     return (x, y, W, H) => {
       const cl = picker.cloneNode(true);
       cl.classList.remove("is-hidden");
@@ -543,9 +559,26 @@
       cl.classList.add("flip-picker");
       cl.style.cssText =
         `position:absolute;left:${-x}px;top:${-y}px;right:auto;bottom:auto;` +
-        `width:${W}px;height:${H}px;opacity:1;transition:none;pointer-events:none;` +
-        // 안의 position:fixed(BACK 버튼)가 타일이 아니라 이 복사본 기준으로 놓이게
-        `transform:translateZ(0);`;
+        `width:${W}px;height:${H}px;opacity:1;transition:none;pointer-events:none;`;
+      if (fixedAt.size) {
+        const els = cl.querySelectorAll("*");
+        fixedAt.forEach((r, i) => {
+          const e = els[i];
+          if (!e) return;
+          Object.assign(e.style, {
+            position: "absolute",
+            left: `${r.left}px`,
+            top: `${r.top}px`,
+            right: "auto",
+            bottom: "auto",
+            margin: "0",
+            transform: "none",
+            width: `${r.width}px`,
+            height: `${r.height}px`,
+            boxSizing: "border-box",
+          });
+        });
+      }
       // 캔버스는 복사되지 않으므로 같은 그림의 <img>로 바꿈
       const cc = cl.querySelector("canvas");
       if (cc) {
@@ -565,6 +598,7 @@
     const W = window.innerWidth;
     const H = window.innerHeight;
     const copy = makePickerCopier();
+    const FLIP_COLS = flipCols();
     const size = Math.ceil(W / FLIP_COLS);
     const rows = Math.ceil(H / size);
     const layer = document.createElement("div");

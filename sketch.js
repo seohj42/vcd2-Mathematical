@@ -770,9 +770,11 @@ function computeTargetTransforms() {
       const t = mesh.userData.tile;
 
       // 앵커 색상 C0가 중심(0.5, 0.5, 0.5)에 오도록 모듈로 이동
-      const normR = ((t.r - anchorTile.r + 128 + 256) % 256) / 256;
-      const normG = ((t.g - anchorTile.g + 128 + 256) % 256) / 256;
-      const normB = ((t.b - anchorTile.b + 128 + 256) % 256) / 256;
+      // 실제 색 차이 (R−R0)를 그대로 좌표로: −255 ~ +255 → 0 ~ 1, 기준 색 C0는 중심(0.5)
+      const toNorm = (d) => (d + 255) / 510;
+      const normR = toNorm(t.r - anchorTile.r);
+      const normG = toNorm(t.g - anchorTile.g);
+      const normB = toNorm(t.b - anchorTile.b);
 
       const bx = Math.min(bins - 1, Math.floor(normR * bins));
       const by = Math.min(bins - 1, Math.floor(normG * bins));
