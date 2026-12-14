@@ -964,27 +964,10 @@ body.in-3d .s4-head {
   white-space: nowrap;
 }
 
-/* BACK: 어두운 알약 */
+/* HOME: 칸 선택 화면의 BACK과 같은 알약 (.btn-pill) */
 .s4-back {
   display: block;
   margin-top: calc(44 * var(--s4u));
-  height: calc(39 * var(--s4u));
-  padding: 0 calc(33 * var(--s4u));
-  appearance: none;
-  border: none;
-  border-radius: 999px;
-  background: #171717;
-  color: #ffffff;
-  font-family: inherit;
-  font-size: calc(24 * var(--s4u));
-  font-weight: 500;
-  letter-spacing: -0.02em;
-  line-height: 1;
-  cursor: pointer;
-  transition: background 0.2s ease;
-}
-.s4-back:hover {
-  background: #000000;
 }
 body.in-3d .s4-back,
 body.in-3d .s4-sliders {
@@ -1089,4 +1072,25 @@ body.in-3d .s4-card.is-on {
 }
 #s4CardD {
   margin-top: calc(8 * var(--s4u));
+}
+
+/* 2·3번째 화면 공통 알약 버튼 (BACK / HOME) */
+.btn-pill {
+  appearance: none;
+  border: none;
+  border-radius: 999px;
+  background: #171717;
+  color: #ffffff;
+  font-family: "Pretendard Variable", Pretendard, "Helvetica Neue", Arial, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  height: auto;
+  padding: 6px 16px 5px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+.btn-pill:hover {
+  background: #000000;
 }

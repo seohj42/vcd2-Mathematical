@@ -5,7 +5,7 @@
  *  그 아래 큰 글자: Grid 모드면 선택 칸 좌표 P(x, y), RGB Space 모드면 RGB(r, g, b)
  *                   (클릭하면 두 모드 전환)
  *  오른쪽 아래: 아주 큰 N*N — 3D 막대 뒤에 깔려 가려짐
- *  BACK / Esc: 이전 화면(칸 선택)으로
+ *  HOME: 첫 화면으로 / Esc: 이전 화면(칸 선택)으로
  *  그 아래: 슬라이더 (Extrusion · Core · Angle · Bar)
  *
  *  sketch.js의 전역(anchorTile, tilesData, GRID_STEPS, gridStepIndex, metricMode,
@@ -64,10 +64,11 @@
     if (cardMesh) showCard(cardMesh);
   });
 
-  // BACK → 이전 화면(칸 선택)
+  // HOME: 첫 화면으로 (칸 선택 화면도 처음 상태로 되돌려 둠)
   el("s4Back").addEventListener("click", (e) => {
     e.stopPropagation();
     resetAll();
+    window.dispatchEvent(new Event("go-home"));
   });
 
   window.addEventListener("keydown", (e) => {

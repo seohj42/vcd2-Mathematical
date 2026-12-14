@@ -829,6 +829,29 @@ function computeTargetTransforms() {
         length: barLen,
         height: voxelSize,
       };
+      mesh.userData.binKey = `${bx},${by},${bz}`;
+    });
+
+    // 같은 칸(bin)에 들어간 막대들은 시작점·방향이 같아 면이 정확히 겹침
+    // → 확대하면 지글거리는 노이즈(z-fighting). 짧은 막대일수록 아주 조금 굵게 해서
+    //   면이 겹치지 않게 함 (긴 막대가 짧은 막대 안쪽으로 들어감)
+    const byBin = new Map();
+    barMeshes.forEach((m) => {
+      const k = m.userData.binKey;
+      if (!byBin.has(k)) byBin.set(k, []);
+      byBin.get(k).push(m);
+    });
+    byBin.forEach((list) => {
+      if (list.length < 2) return;
+      list.sort((a, b) => b.userData.targetScale.y - a.userData.targetScale.y);
+      list.forEach((m, rank) => {
+        const w = voxelSize * (1 + rank * 0.012);
+        const sc = m.userData.targetScale;
+        const dir = new THREE.Vector3(0, 1, 0).applyQuaternion(m.userData.targetQuat);
+        // 시작면도 살짝 안쪽으로 밀어 끝면끼리도 겹치지 않게
+        m.userData.targetPos.addScaledVector(dir, -rank * voxelSize * 0.006);
+        sc.set(w, sc.y + rank * voxelSize * 0.012, w);
+      });
     });
   }
 }

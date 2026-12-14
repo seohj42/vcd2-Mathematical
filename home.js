@@ -556,7 +556,6 @@
       const r = el.getBoundingClientRect();
       ctx.font = `${st.fontWeight} ${st.fontSize} ${st.fontFamily}`;
       ctx.fillStyle = st.color;
-      if ("letterSpacing" in ctx) ctx.letterSpacing = st.letterSpacing;
       const m = ctx.measureText("Hg");
       const asc = m.fontBoundingBoxAscent;
       const desc = m.fontBoundingBoxDescent;
@@ -564,7 +563,17 @@
       ctx.textBaseline = "alphabetic";
       const x = r.left + parseFloat(st.paddingLeft || 0);
       const y = r.top + parseFloat(st.paddingTop || 0) + (lh - (asc + desc)) / 2 + asc;
-      ctx.fillText(el.textContent.trim(), x, y);
+      // 자간은 직접 한 글자씩 적용 (브라우저마다 canvas letterSpacing 지원이 달라
+      // 전환 직후 그림과 실제 화면의 글자 폭이 달라 보이던 문제)
+      const ls = parseFloat(st.letterSpacing) || 0;
+      const text = el.textContent.trim();
+      if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
+      let cx = x;
+      for (let i = 0; i < text.length; i++) {
+        ctx.fillText(text[i], cx, y);
+        // 다음 글자 위치 = 앞부분 전체 폭(커닝 포함) + 자간 누적
+        cx = x + ctx.measureText(text.slice(0, i + 1)).width + ls * (i + 1);
+      }
     };
     document.querySelectorAll("#pickerLabels > *").forEach(drawText);
     const back = document.getElementById("btnBack");
